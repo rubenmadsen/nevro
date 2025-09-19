@@ -191,6 +191,8 @@ class WebGLRenderer {
             if (nodes) {
                 nodes.forEach(node => this.renderNode(node));
             }
+
+            this.renderTextOverlays();
         }
     }
 
@@ -219,11 +221,11 @@ class WebGLRenderer {
     }
 
     renderNode(node) {
-        const { position, dimensions, type, style } = node;
+        const { position, dimensions, type, style, content } = node;
         const color = this.hexToRgb(style.fillColor);
-        const shadowColor = [0.0, 0.0, 0.0];
+        const shadowColor = [0.7, 0.7, 0.7];
 
-        const shadowOffset = 4;
+        const shadowOffset = 3;
         switch (type) {
             case 'rectangle':
                 this.drawRectangle(position.x + shadowOffset, position.y + shadowOffset, dimensions.width, dimensions.height, shadowColor);
@@ -238,6 +240,8 @@ class WebGLRenderer {
                 this.drawDiamond(position.x, position.y, dimensions.width, dimensions.height, color);
                 break;
         }
+
+        this.drawNodeText(content, position.x + dimensions.width/2, position.y + dimensions.height/2, style.textColor);
     }
 
     renderArrow(arrow, nodes) {
@@ -361,5 +365,33 @@ class WebGLRenderer {
             x: worldX * this.camera.zoom + this.camera.x,
             y: worldY * this.camera.zoom + this.camera.y
         };
+    }
+
+    drawNodeText(text, x, y, color) {
+        this.textOverlays = this.textOverlays || [];
+        this.textOverlays.push({
+            text,
+            x,
+            y,
+            color
+        });
+    }
+
+    renderTextOverlays() {
+        if (!this.textOverlays || this.textOverlays.length === 0) return;
+
+        const ctx = this.canvas.getContext('2d', { alpha: false });
+        if (!ctx) return;
+
+        this.textOverlays.forEach(overlay => {
+            const screenPos = this.worldToScreen(overlay.x, overlay.y);
+            ctx.font = `${Math.max(12, 14 * this.camera.zoom)}px Arial`;
+            ctx.fillStyle = overlay.color;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(overlay.text, screenPos.x, screenPos.y);
+        });
+
+        this.textOverlays = [];
     }
 }
